@@ -666,7 +666,7 @@ def evaluate_chart_required_info(page_fitz: fitz.Page, box: BoundingBox) -> bool
     return False
 
 
-def analyze_pdf(pdf_path: Path) -> Dict[str, Any]:
+def analyze_pdf(pdf_path: Path, paragraph_cap_per_page: int = 2) -> Dict[str, Any]:
     results: Dict[str, Any] = {
         "file": str(pdf_path),
         "pages": 0,
@@ -743,12 +743,16 @@ def analyze_pdf(pdf_path: Path) -> Dict[str, Any]:
             all_h1.extend(h1)
             all_h2.extend(h2)
 
-            # Paragraphs: exclude only charts so we don't drop narrative text near tables
+            # Paragraphs: exclude only charts to avoid dropping narrative text near tables
             paragraph_excluded = chart_boxes
             p_blocks = count_paragraphs_from_blocks(fz_page, paragraph_excluded)
             p_lines = count_paragraphs_from_lines(lines, paragraph_excluded)
             p_pl = count_paragraphs_from_pl_lines(pl_page, paragraph_excluded)
-            total_paragraphs += max(p_blocks, p_lines, p_pl)
+            triple = sorted([p_blocks, p_lines, p_pl])
+            page_paragraphs = triple[1] if len(triple) == 3 else (triple[0] if triple else 0)
+            if paragraph_cap_per_page and paragraph_cap_per_page > 0:
+                page_paragraphs = min(page_paragraphs, paragraph_cap_per_page)
+            total_paragraphs += page_paragraphs
 
         # Sections and subsections: dedupe similar heading texts
         def unique_texts(lines_in: List[Line]) -> int:
@@ -796,13 +800,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Analyze a PDF document structure: paragraphs, tables, charts, sections.")
     parser.add_argument("pdf", type=str, help="Path to PDF file")
     parser.add_argument("--json", dest="as_json", action="store_true", help="Output JSON summary")
+    parser.add_argument("--paragraph-cap-per-page", type=int, default=2, help="Cap the number of paragraphs counted per page (median-of-three before clamping)")
     args = parser.parse_args()
 
     pdf_path = Path(args.pdf).expanduser().resolve()
     if not pdf_path.exists():
         raise SystemExit(f"PDF not found: {pdf_path}")
 
-    results = analyze_pdf(pdf_path)
+    results = analyze_pdf(pdf_path, paragraph_cap_per_page=max(0, int(args.paragraph_cap_per_page)))
     if args.as_json:
         print(json.dumps(results, indent=2))
     else:
