@@ -55,6 +55,9 @@ python analyze_pdf.py Test.pdf
 
 # JSON output
 python analyze_pdf.py Test.pdf --json
+
+# Optional: cap paragraphs per page (defaults to 2)
+python analyze_pdf.py Test.pdf --paragraph-cap-per-page 2
 ```
 
 Example text output:
@@ -62,13 +65,13 @@ Example text output:
 ```text
 File: /home/sam/Documents/PDFParser/Test.pdf
 Pages: 5
-Paragraphs detected: 104
-Tables detected: 7
-Tables fully extracted (%): 5 (71.4%)
+Paragraphs detected: 10
+Tables detected: 15
+Tables fully extracted (%): 15 (100.0%)
 Charts detected: 5
 Charts with required info (%): 4 (80.0%)
-Sections identified: 69
-Sub-sections identified: 169
+Sections identified: 3
+Sub-sections identified: 0
 ```
 
 ## How it works (pipeline)
